@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Spørreskjema – Rygg og Nakke</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f6f8fc;
+      max-width: 600px;
+      margin: auto;
+      padding: 20px;
+    }
+    h2 { text-align: center; }
+    #chat { background: white; padding: 20px; border-radius: 10px; min-height: 300px; }
+    .bubble { margin: 10px 0; padding: 10px 14px; border-radius: 10px; }
+    .user { background: #d8eaff; align-self: flex-end; }
+    .ai { background: #ececec; }
+    #inputArea { margin-top: 15px; display: flex; gap: 10px; }
+    input { flex: 1; padding: 8px; }
+    button { padding: 8px 14px; }
+  </style>
+</head>
+<body>
+  <h2>AI-basert spørreskjema for rygg og nakke</h2>
+  <div id="chat" class="flex flex-col"></div>
+  <div id="inputArea">
+    <input id="answer" placeholder="Skriv svaret ditt..." />
+    <button onclick="sendAnswer()">Send</button>
+  </div>
+  <button id="summaryBtn" onclick="getSummary()" style="margin-top:10px;">Vis oppsummering</button>
+
+  <script>
+    const chatDiv = document.getElementById("chat");
+    const answerInput = document.getElementById("answer");
+    let sessionId = Math.random().toString(36).slice(2);
+
+    async function sendAnswer() {
+      const answer = answerInput.value.trim();
+      if (!answer) return;
+      chatDiv.innerHTML += `<div class='bubble user'><b>Du:</b> ${answer}</div>`;
+      answerInput.value = "";
+
+      const res = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, answer }),
+      });
+
+      const data = await res.json();
+      chatDiv.innerHTML += `<div class='bubble ai'><b>AI:</b> ${data.question}</div>`;
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+
+    async function getSummary() {
+      const res = await fetch("/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      });
+      const data = await res.json();
+      chatDiv.innerHTML += `<div class='bubble ai'><b>Oppsummering til legen:</b><br>${data.summary}</div>`;
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+
+    (async () => {
+      const start = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, answer: "Start" }),
+      });
+      const data = await start.json();
+      chatDiv.innerHTML += `<div class='bubble ai'><b>AI:</b> ${data.question}</div>`;
+    })();
+  </script>
+</body>
+</html>
